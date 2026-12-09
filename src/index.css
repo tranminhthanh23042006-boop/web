@@ -1,0 +1,649 @@
+@import "tailwindcss";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #020a1f;
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+/* =========================================================
+   Hero stage & 1440x900 scalable design frame
+   ========================================================= */
+.hero {
+  position: relative;
+  width: 100vw;
+  height: 100svh;
+  overflow: hidden;
+  background: #020a1f;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  --u: 1px;
+  --ox: 0px;
+  --oy: 0px;
+  --nu: 1px;
+  --navInk: #ffffff;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  background: var(--stage);
+  visibility: hidden;
+  opacity: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.slide.is-on {
+  visibility: visible;
+  opacity: 1;
+  z-index: 2;
+}
+
+/* =========================================================
+   Product art block (1440u x 900u studio stage)
+   ========================================================= */
+.art {
+  position: absolute;
+  left: var(--ox);
+  top: var(--oy);
+  width: calc(1440 * var(--u));
+  height: calc(900 * var(--u));
+  overflow: hidden;
+}
+
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  --mx: 0%;
+  --my: 0%;
+  background:
+    linear-gradient(90deg, var(--stage) 0%, transparent var(--mx)),
+    linear-gradient(270deg, var(--stage) 0%, transparent var(--mx)),
+    linear-gradient(180deg, var(--stage) 0%, transparent var(--my)),
+    linear-gradient(
+      0deg,
+      var(--stage) 0%,
+      var(--stage) 25%,
+      transparent 48%
+    );
+}
+
+.hero.gx .art::after {
+  --mx: 8%;
+}
+
+.hero.gy .art::after {
+  --my: 7%;
+}
+
+.hero.sm .art::after {
+  --my: 10%;
+  background:
+    linear-gradient(90deg, var(--stage) 0%, transparent var(--mx)),
+    linear-gradient(270deg, var(--stage) 0%, transparent var(--mx)),
+    linear-gradient(180deg, var(--stage) 0%, transparent var(--my)),
+    linear-gradient(
+      0deg,
+      var(--stage) 0%,
+      var(--stage) 28%,
+      transparent 52%
+    );
+}
+
+.mv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.mv.ghost {
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.mv > img.plate {
+  display: block;
+  width: 100%;
+  height: 75%;
+  object-fit: cover;
+  object-position: 50% 42%;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.mv > i.mir {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 75%;
+  background: var(--img) 50% 42% / cover no-repeat;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+
+.mv > i.mir.l {
+  right: 100%;
+}
+
+.mv > i.mir.r {
+  left: 100%;
+}
+
+/* =========================================================
+   Copy block (z-index 4, exact preserved Archivo & Inter)
+   ========================================================= */
+.copy {
+  position: absolute;
+  z-index: 4;
+  left: calc(var(--ox) + 270 * var(--u));
+  top: calc(var(--oy) + 510 * var(--u));
+  width: calc(900 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: var(--ink);
+  will-change: transform;
+}
+
+.copy.ghost {
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(43 * var(--u));
+  padding: 0 calc(20 * var(--u)) 0 calc(21 * var(--u));
+  border: calc(1.6 * var(--u)) solid var(--pill);
+  border-radius: 999px;
+  color: var(--pill);
+  font-family: "Archivo", sans-serif;
+  font-weight: 760;
+  font-stretch: 115%;
+  font-size: calc(14.5 * var(--u));
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hl {
+  margin: calc(12 * var(--u)) 0 0;
+  font-family: "Archivo", sans-serif;
+  font-weight: 900;
+  font-stretch: 112%;
+  font-size: calc(74 * var(--u));
+  line-height: calc(66 * var(--u));
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.hl > span {
+  display: block;
+  white-space: nowrap;
+}
+
+.body {
+  margin: calc(10 * var(--u)) 0 0;
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: calc(16 * var(--u));
+  line-height: calc(24 * var(--u));
+  color: var(--muted);
+}
+
+.body > span {
+  display: block;
+}
+
+.btns {
+  margin-top: calc(18 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(15 * var(--u));
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(158 * var(--u));
+  padding: 0 calc(24 * var(--u));
+  height: calc(45 * var(--u));
+  border-radius: 999px;
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 550;
+  font-size: calc(13.6 * var(--u));
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.btn.fill {
+  background: var(--fill);
+  color: var(--fillInk);
+  border: none;
+}
+
+.btn.line {
+  background: transparent;
+  border: calc(1.6 * var(--u)) solid var(--line);
+  color: var(--lineInk);
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+/* =========================================================
+   Fixed UI: Header Nav (exact Newsreader & Inter), Arrows, Dashes
+   ========================================================= */
+.nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(78 * var(--nu));
+  z-index: 5;
+  color: var(--navInk);
+  transition: color 0.45s ease;
+  pointer-events: none;
+}
+
+.nav > * {
+  pointer-events: auto;
+}
+
+.nav .logo {
+  position: absolute;
+  left: calc(96 * var(--nu));
+  top: calc(24 * var(--nu));
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 600;
+  font-size: calc(31.6 * var(--nu));
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav .links {
+  position: absolute;
+  left: 48%;
+  transform: translateX(-50%);
+  top: calc(30.5 * var(--nu));
+  display: flex;
+  align-items: center;
+  gap: calc(36 * var(--nu));
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: calc(13.5 * var(--nu));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nav .links a {
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.94;
+  transition: opacity 0.2s ease;
+}
+
+.nav .links a:hover {
+  opacity: 0.68;
+}
+
+.nav .actions {
+  position: absolute;
+  right: calc(84 * var(--nu));
+  top: calc(22 * var(--nu));
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--nu));
+}
+
+.nav .search {
+  width: calc(20 * var(--nu));
+  height: calc(20 * var(--nu));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.94;
+  transition: opacity 0.2s ease;
+}
+
+.nav .search:hover {
+  opacity: 0.68;
+}
+
+.nav .search svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.nav .account-btn {
+  height: calc(33 * var(--nu));
+  padding: 0 calc(15 * var(--nu));
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 500;
+  font-size: calc(13.2 * var(--nu));
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--nu));
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: calc(160 * var(--nu));
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.nav .account-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.nav .account-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav .cart {
+  position: relative;
+  height: calc(33 * var(--nu));
+  padding: 0 calc(16 * var(--nu));
+  border-radius: 999px;
+  background: #1d6ef2;
+  color: #ffffff;
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 500;
+  font-size: calc(13.8 * var(--nu));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  overflow: visible;
+  cursor: pointer;
+  white-space: nowrap;
+  transform-origin: center center;
+}
+
+.nav .cart .badge {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  height: 19px;
+  min-width: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fbf7f1;
+  color: #0b1324;
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.arrow {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--oy) + 350 * var(--u));
+  width: max(32px, calc(46 * var(--u)));
+  height: max(32px, calc(46 * var(--u)));
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: #fafafa;
+  color: #0b0f18;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.arrow:hover {
+  transform: scale(1.06);
+}
+
+.arrow svg {
+  width: 42%;
+  height: 42%;
+  display: block;
+}
+
+#prev {
+  left: calc(20 * var(--nu));
+}
+
+#next {
+  right: calc(20 * var(--nu));
+}
+
+#dashes {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--oy) + 846 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+
+.dash {
+  position: relative;
+  width: calc(40 * var(--u));
+  height: max(3px, calc(4 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--navInk);
+  opacity: 0.32;
+  cursor: pointer;
+  transition: opacity 0.45s ease, background-color 0.45s ease;
+}
+
+.dash::before {
+  content: "";
+  position: absolute;
+  inset: -10px -2px;
+}
+
+.dash.is-on {
+  opacity: 1;
+}
+
+/* Focus rings */
+.btn:focus-visible,
+.arrow:focus-visible,
+.dash:focus-visible,
+.nav a:focus-visible,
+.nav button:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+/* Flying can element for Mua ngay */
+.fly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  border-radius: 13% / 4.2%;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.32));
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+/* =========================================================
+   Mobile / portrait small layout (.hero.sm)
+   ========================================================= */
+.hero.sm .nav {
+  height: 64px;
+}
+
+.hero.sm .nav .links {
+  display: none;
+}
+
+.hero.sm .nav .logo {
+  left: 16px;
+  top: 17px;
+  font-size: max(24px, calc(31.6 * var(--nu)));
+}
+
+.hero.sm .nav .actions {
+  right: 16px;
+  top: 16px;
+  gap: 8px;
+}
+
+.hero.sm .nav .search {
+  width: 20px;
+  height: 20px;
+}
+
+.hero.sm .nav .account-btn {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  max-width: 112px;
+}
+
+.hero.sm .nav .cart {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.hero.sm .copy {
+  left: 16px;
+  right: 16px;
+  width: auto;
+  top: calc(var(--oy) + 505 * var(--u));
+}
+
+.hero.sm .pill {
+  height: 32px;
+  font-size: 11.5px;
+  padding: 0 14px;
+  border-width: 1.4px;
+}
+
+.hero.sm .hl {
+  font-size: min(68px, 11.4vw);
+  line-height: 0.9;
+  margin-top: 12px;
+}
+
+.hero.sm .body {
+  font-size: 14.5px;
+  line-height: 21px;
+  max-width: 30em;
+  margin-top: 10px;
+}
+
+.hero.sm .body > span {
+  display: inline;
+}
+
+.hero.sm .btns {
+  margin-top: 16px;
+  gap: 10px;
+}
+
+.hero.sm .btn {
+  height: 44px;
+  min-width: 0;
+  width: auto;
+  padding: 0 22px;
+  font-size: 14px;
+}
+
+.hero.sm .btn.line {
+  border-width: 1.4px;
+}
+
+.hero.sm #dashes {
+  top: auto;
+  bottom: 22px;
+  gap: 6px;
+}
+
+.hero.sm .dash {
+  width: 28px;
+  height: 3px;
+}
+
+.hero.sm .arrow {
+  width: 38px;
+  height: 38px;
+  top: calc(var(--oy) + 290 * var(--u));
+}
+
+.hero.sm #prev {
+  left: 10px;
+}
+
+.hero.sm #next {
+  right: 10px;
+}
+
+/* =========================================================
+   Reduced motion
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

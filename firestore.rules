@@ -1,0 +1,286 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // Global Hardened Primitives
+    // =========================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'tranminhthanh23042006@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidFlavor(flavor) {
+      return flavor is string && flavor in [
+        'pepsi-classic',
+        'pepsi-zero',
+        'pepsi-lime',
+        'pepsi-cherry',
+        'pepsi-mango'
+      ];
+    }
+
+    function isValidOrderStatus(status) {
+      return status is string && status in [
+        'pending',
+        'confirmed',
+        'delivered',
+        'cancelled'
+      ];
+    }
+
+    // =========================================================
+    // Validation Blueprints (Anti-Update-Gap)
+    // =========================================================
+    function isValidCustomer(data, customerId) {
+      return data.keys().hasAll([
+          'uid',
+          'fullName',
+          'email',
+          'phone',
+          'address',
+          'city',
+          'favoriteFlavor',
+          'role',
+          'totalOrders',
+          'totalSpent',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'fullName',
+          'email',
+          'phone',
+          'address',
+          'city',
+          'favoriteFlavor',
+          'role',
+          'totalOrders',
+          'totalSpent',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == customerId &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 150 &&
+        data.phone is string && data.phone.size() <= 20 &&
+        data.address is string && data.address.size() <= 250 &&
+        data.city is string && data.city.size() <= 80 &&
+        isValidFlavor(data.favoriteFlavor) &&
+        data.role is string && data.role == 'customer' &&
+        data.totalOrders is int && data.totalOrders >= 0 && data.totalOrders <= 100000 &&
+        data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 10000000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, customerId, orderId) {
+      return data.keys().hasAll([
+          'orderId',
+          'customerId',
+          'customerName',
+          'phone',
+          'shippingAddress',
+          'items',
+          'totalItems',
+          'totalAmount',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId',
+          'customerId',
+          'customerName',
+          'phone',
+          'shippingAddress',
+          'items',
+          'totalItems',
+          'totalAmount',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        data.orderId == orderId &&
+        isValidId(data.customerId) &&
+        data.customerId == customerId &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20 &&
+        data.shippingAddress is string && data.shippingAddress.size() >= 5 && data.shippingAddress.size() <= 300 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 10 &&
+        data.items[0] is map &&
+        data.totalItems is int && data.totalItems >= 1 && data.totalItems <= 500 &&
+        data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 50000000 &&
+        isValidOrderStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================
+    // Collection: /admins/{adminUid}
+    // =========================================================
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // =========================================================
+    // Collection: /customers/{customerId}
+    // Strict PII Isolation + Action-Based Updates
+    // =========================================================
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && isValidId(customerId) && (
+        isOwner(customerId) || isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.uid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(customerId) &&
+        isOwner(customerId) &&
+        isValidCustomer(incoming(), customerId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().totalOrders == 0 &&
+        incoming().totalSpent == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(customerId) &&
+        isValidCustomer(incoming(), customerId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Owner updates personal profile details
+          (
+            isOwner(customerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'phone',
+              'address',
+              'city',
+              'favoriteFlavor',
+              'updatedAt'
+            ])
+          ) ||
+          // Action 2: Owner increments aggregate stats atomically when placing an order
+          (
+            isOwner(customerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalOrders',
+              'totalSpent',
+              'updatedAt'
+            ]) &&
+            incoming().totalOrders == existing().totalOrders + 1 &&
+            incoming().totalSpent > existing().totalSpent
+          ) ||
+          // Action 3: Admin profile support override
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'phone',
+              'address',
+              'city',
+              'favoriteFlavor',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+
+      // =========================================================
+      // Subcollection: /customers/{customerId}/orders/{orderId}
+      // Master Gate + Atomicity + Terminal State Locking
+      // =========================================================
+      match /orders/{orderId} {
+        allow get: if isSignedIn() &&
+          isValidId(customerId) &&
+          isValidId(orderId) &&
+          (isOwner(customerId) || isAdmin()) &&
+          exists(/databases/$(database)/documents/customers/$(customerId));
+
+        allow list: if isSignedIn() &&
+          isValidId(customerId) &&
+          (isOwner(customerId) || isAdmin()) &&
+          resource.data.customerId == customerId;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(customerId) &&
+          isValidId(orderId) &&
+          isOwner(customerId) &&
+          isValidOrder(incoming(), customerId, orderId) &&
+          incoming().customerId == request.auth.uid &&
+          incoming().status == 'pending' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/customers/$(customerId));
+
+        allow update: if isVerifiedUser() &&
+          isValidId(customerId) &&
+          isValidId(orderId) &&
+          isValidOrder(incoming(), customerId, orderId) &&
+          incoming().orderId == existing().orderId &&
+          incoming().customerId == existing().customerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/customers/$(customerId)) && (
+            // Action 1: Owner cancels a pending order (terminal state locked otherwise)
+            (
+              isOwner(customerId) &&
+              existing().status == 'pending' &&
+              incoming().status == 'cancelled' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            ) ||
+            // Action 2: Admin updates order fulfillment status
+            (
+              isAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+
+        allow delete: if false;
+      }
+    }
+  }
+}
